@@ -110,9 +110,8 @@ edit — dropped the guard that fails loudly when no binary is present. The Carg
 directory is a build cache, never a runtime dependency. If the installed binary is
 stale, run the build; do not reach into the cache.
 
-Timing is unchanged: build one at a time, and not while subagents are still
-mid-flight. If subagents are still running when a merge lands, finish their
-reviews first, then rebuild once for all merged work.
+Rebuild once for all merged work. If subagents are still running when a merge
+lands, finish their reviews first, then run `maw update` once.
 
 ### The live `maw` is the gate
 
@@ -120,7 +119,7 @@ GitHub Actions is off on this fork, so a push starts no CI run. The check for a 
 the live command. Rebuild with `maw update`, run the command that the change touches, and
 read its output.
 
-**Report exactly what you ran, and nothing more.** List each locked command with its real
+**Report exactly what you ran, and nothing more.** List each cargo command with its real
 result and each live command with its real output. Mark everything else as not verified.
 
 Plugin artifact work still needs `maw plugin build fleet-plugins/<name>` — that is a

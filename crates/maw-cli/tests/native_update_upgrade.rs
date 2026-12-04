@@ -189,7 +189,6 @@ fn update_builds_installs_restarts_and_verifies_in_that_order() {
 fn update_skips_the_restart_when_pm2_has_no_daemon_and_still_verifies() {
     let fixture = UpdateFixture::new("no-daemon");
     fixture.write_cargo(0, true);
-    fixture.write_flock();
     fixture.write_install();
     fixture.write_pm2(false);
 
@@ -208,7 +207,6 @@ fn update_skips_the_restart_when_pm2_has_no_daemon_and_still_verifies() {
 fn update_stops_at_a_failed_build_without_installing_or_restarting() {
     let fixture = UpdateFixture::new("failed-build");
     fixture.write_cargo(1, true);
-    fixture.write_flock();
     fixture.write_install();
     fixture.write_pm2(true);
 
@@ -227,7 +225,6 @@ fn update_stops_at_a_failed_build_without_installing_or_restarting() {
 fn update_exits_non_zero_when_the_daemon_still_disagrees_after_the_restart() {
     let fixture = UpdateFixture::new("still-stale");
     fixture.write_cargo(0, false);
-    fixture.write_flock();
     fixture.write_install();
     fixture.write_pm2(true);
 
@@ -243,7 +240,6 @@ fn upgrade_is_the_same_operation_under_the_other_name() {
     assert_eq!(dispatcher_status("upgrade"), DispatchKind::Native);
     let fixture = UpdateFixture::new("upgrade-alias");
     fixture.write_cargo(0, true);
-    fixture.write_flock();
     fixture.write_install();
     fixture.write_pm2(true);
 
@@ -256,7 +252,6 @@ fn upgrade_is_the_same_operation_under_the_other_name() {
 fn update_dry_run_and_help_name_the_steps_and_touch_nothing() {
     let fixture = UpdateFixture::new("no-side-effects");
     fixture.write_cargo(0, true);
-    fixture.write_flock();
     fixture.write_install();
     fixture.write_pm2(true);
 
@@ -280,7 +275,6 @@ fn update_dry_run_and_help_name_the_steps_and_touch_nothing() {
 fn update_outside_a_maw_rs_checkout_names_the_precondition() {
     let fixture = UpdateFixture::new("wrong-directory");
     fixture.write_cargo(0, true);
-    fixture.write_flock();
     fixture.write_install();
     fixture.write_pm2(true);
     fs::create_dir_all(fixture.path("elsewhere")).expect("elsewhere");
@@ -304,7 +298,6 @@ fn update_outside_a_maw_rs_checkout_names_the_precondition() {
 fn update_rejects_a_ref_argument_and_says_what_it_does_instead() {
     let fixture = UpdateFixture::new("no-ref");
     fixture.write_cargo(0, true);
-    fixture.write_flock();
     fixture.write_install();
     fixture.write_pm2(true);
 
