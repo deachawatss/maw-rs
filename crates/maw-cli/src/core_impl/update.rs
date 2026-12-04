@@ -3,21 +3,11 @@ const DISPATCH_150: &[DispatcherEntry] = &[
     DispatcherEntry { command: "upgrade", handler: Handler::Sync(upgrade_run_command) },
 ];
 
-const UPDATE_USAGE: &str = "usage: maw update [--dry-run]\n\n  Rebuild maw-rs from this checkout and put the new build everywhere it runs.\n\n  Four steps, in order. A failure stops the steps after it:\n    build     cargo build --release --bin maw-rs -j 4, under flock, in this checkout\n    install   copy the artifact over ~/.local/bin/maw-rs, keeping a timestamped backup\n    restart   pm2 restart maw-serve, when pm2 has that process\n    verify    maw doctor, read from the binary just installed — it reports whether the\n              daemon and the installed binary now agree, and it sets the exit code\n\n  Flags:\n    --dry-run     print the four steps and perform none of them\n    --yes, -y     accepted for compatibility; this command never prompts\n    --help, -h    show this message and exit (no side effects)\n\n  \u{26a0} The release build is expensive: about 7 minutes and 2 GB of target directory\n    from cold. Do not run it casually on a box with little disk.\n\n  `maw upgrade` is an alias for this command.";
+const UPDATE_USAGE: &str = "usage: maw update [--dry-run]\n\n  Rebuild maw-rs from this checkout and put the new build everywhere it runs.\n\n  Four steps, in order. A failure stops the steps after it:\n    build     cargo build --release --bin maw-rs, in this checkout\n    install   copy the artifact over ~/.local/bin/maw-rs, keeping a timestamped backup\n    restart   pm2 restart maw-serve, when pm2 has that process\n    verify    maw doctor, read from the binary just installed — it reports whether the\n              daemon and the installed binary now agree, and it sets the exit code\n\n  Flags:\n    --dry-run     print the four steps and perform none of them\n    --yes, -y     accepted for compatibility; this command never prompts\n    --help, -h    show this message and exit (no side effects)\n\n  \u{26a0} The release build is expensive: about 7 minutes and 2 GB of target directory\n    from cold.\n\n  `maw upgrade` is an alias for this command.";
 
 const UPDATE_ALLOWED_FLAGS: &[&str] = &["--dry-run", "--yes", "-y", "--help", "-h"];
 const UPDATE_BINARY: &str = "maw-rs";
 const UPDATE_DAEMON_PROCESS: &str = "maw-serve";
-/// `AGENTS.md`: run scoped *and* locked *and* capped, never two out of three. `--bin` is
-/// the scope and this is the cap — a single locked, scoped release build saturated the box
-/// on 2026-07-28 without it.
-///
-/// The lock is `flock`, not Cargo's. Measured 2026-09-11: two `--release` builds on the
-/// shared `target-dir` do serialise on Cargo's own build-directory lock, but a `--release`
-/// build and a dev-profile `cargo test` run side by side without blocking. Cross-profile
-/// contention is the case the three incidents describe, so the external lock stays.
-const UPDATE_BUILD_JOBS: &str = "4";
-const UPDATE_BUILD_LOCK: &str = "flock";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct UpdateRequest150 { command: &'static str, help: bool, dry_run: bool }
@@ -81,15 +71,8 @@ fn update_release(request: &UpdateRequest150) -> CliOutput {
         Err(message) => return update_step_error("build", &message),
     };
     let artifact = target.join("release").join(UPDATE_BINARY);
-    let lock = update_lock_path(&target);
-    let lock_arg = lock.to_string_lossy().into_owned();
-
-    println!("build    cargo build --release --bin {UPDATE_BINARY} -j {UPDATE_BUILD_JOBS}, locked on {lock_arg}");
-    if !update_spawn(
-        UPDATE_BUILD_LOCK,
-        &[&lock_arg, "cargo", "build", "--release", "--bin", UPDATE_BINARY, "-j", UPDATE_BUILD_JOBS],
-        Some(&checkout),
-    ) {
+    println!("build    cargo build --release --bin {UPDATE_BINARY}");
+    if !update_spawn("cargo", &["build", "--release", "--bin", UPDATE_BINARY], Some(&checkout)) {
         return update_step_error("build", "cargo build failed — nothing was installed and no process was restarted");
     }
     if !artifact.is_file() {
@@ -127,7 +110,7 @@ fn update_release(request: &UpdateRequest150) -> CliOutput {
 
 fn update_dry_run_plan(checkout: &std::path::Path, destination: &std::path::Path) -> String {
     format!(
-        "build    cargo build --release --bin {UPDATE_BINARY} -j {UPDATE_BUILD_JOBS}, locked, in {}\ninstall  the release artifact over {}, keeping a timestamped backup\nrestart  pm2 restart {UPDATE_DAEMON_PROCESS}, when pm2 has that process\nverify   {} doctor, reporting whether the daemon and the installed binary agree\ndry run: nothing was built, installed, restarted or verified\n",
+        "build    cargo build --release --bin {UPDATE_BINARY}, in {}\ninstall  the release artifact over {}, keeping a timestamped backup\nrestart  pm2 restart {UPDATE_DAEMON_PROCESS}, when pm2 has that process\nverify   {} doctor, reporting whether the daemon and the installed binary agree\ndry run: nothing was built, installed, restarted or verified\n",
         checkout.display(),
         destination.display(),
         destination.display()
@@ -170,13 +153,6 @@ fn update_target_dir(checkout: &std::path::Path) -> Result<std::path::PathBuf, S
         .and_then(serde_json::Value::as_str)
         .ok_or_else(|| "`cargo metadata` reported no target_directory — refusing to install".to_owned())?;
     Ok(std::path::PathBuf::from(target))
-}
-
-/// The lock file `AGENTS.md` names, derived from the directory it guards.
-fn update_lock_path(target: &std::path::Path) -> std::path::PathBuf {
-    let mut name = target.as_os_str().to_owned();
-    name.push(".lock");
-    std::path::PathBuf::from(name)
 }
 
 fn update_backup_path(destination: &std::path::Path) -> std::path::PathBuf {

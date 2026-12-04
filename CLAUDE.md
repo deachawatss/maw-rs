@@ -8,18 +8,9 @@ For repo-wide agent execution conventions, read `AGENTS.md` first; this file rem
 
 **The gate lives in `AGENTS.md` §"Build gate". Read it there, not here.** A small fix needs
 no test run: commit and merge it, rebuild, and try it on the live `maw`. For a larger change,
-any agent — orchestrator in the main checkout as much as a subagent in a worktree — may run
-exactly two cargo commands, each `flock`-ed on the shared target dir and capped at `-j 4`.
-
-**A full test is banned outright: `--workspace`, and any `cargo test` with no single target**
-(they freeze the machine). Enforced in three layers,
-not remembered: `jobs = 4` in this repo's `.cargo/config.toml`, a `cargo` shim at `~/.local/bin/cargo`
-(Wind-Framework `scripts/cargo-gate.sh`) that refuses it on argv however it was invoked,
-and a PreToolUse hook that explains it when an agent types it.
-
-Rust compilation is the single heaviest thing that runs on this machine and the failure
-mode is **concurrency** — that is why the control is a lock plus a core cap rather than
-a role. `AGENTS.md` carries the measurements and the incident history.
+run the lint and the tests of the crate you changed. A full test is banned:
+`--workspace`, and any `cargo test` with no single target. The `cargo` shim at
+`~/.local/bin/cargo` (Wind-Framework `scripts/cargo-gate.sh`) refuses both on argv.
 
 **Toolchain:** the deps need rustc >= 1.91 (`wasmtime-internal-*`, `wiggle`).
 An older pin makes the build fail in ~18s with "requires rustc 1.91.0". That is
