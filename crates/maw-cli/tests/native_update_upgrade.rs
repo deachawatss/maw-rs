@@ -164,13 +164,14 @@ fn update_builds_installs_restarts_and_verifies_in_that_order() {
 
     let markers = fixture.markers();
     assert_markers_in_order(&markers, &[
-        "flock ",
-        "cargo build --release --bin maw-rs -j 4",
+        "cargo build --release --bin maw-rs",
         "install -m755",
         "install -m755",
         "pm2 restart maw-serve",
         "installed-binary doctor --json",
     ]);
+    assert_no_marker(&markers, "flock ");
+    assert_no_marker(&markers, " -j ");
     for step in ["build ", "install ", "restart ", "verify "] {
         assert!(stdout.contains(step), "missing {step:?} in {stdout}");
     }
