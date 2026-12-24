@@ -12,8 +12,8 @@ run the lint and the tests of the crate you changed. A full test is banned:
 `--workspace`, and any `cargo test` with no single target. The `cargo` shim at
 `~/.local/bin/cargo` (Wind-Framework `scripts/cargo-gate.sh`) refuses both on argv.
 
-**Toolchain:** the deps need rustc >= 1.91 (`wasmtime-internal-*`, `wiggle`).
-An older pin makes the build fail in ~18s with "requires rustc 1.91.0". That is
+**Toolchain:** the deps need rustc >= 1.97 (`wasmtime`).
+An older pin makes the build fail in ~18s with "requires rustc 1.97.0". That is
 a toolchain mismatch, not the build gate. Fix the pin in `rust-toolchain.toml`.
 
 **The live `maw` is the gate.** GitHub Actions is off on this fork, so a push starts no CI
